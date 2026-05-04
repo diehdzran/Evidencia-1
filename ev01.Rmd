@@ -1,0 +1,294 @@
+---
+title: "ev01"
+output:
+  html_document:
+    theme: cerulean
+    highlight: tango
+    toc: true
+    toc_depth: 2
+    toc_float: true
+  pdf_document:
+    toc: true
+    toc_depth: '2'
+---
+---
+
+* **Nombre:** Diego Hernández Rangel 
+* **Matrícula:** A01710524  
+* **Campus:** Tecnológico de Monterrey, Querétaro  
+* **Materia:** Análisis de biología computacional (Gpo 201)  
+* **Profesor:** Gerardo Javier Alanis Funes
+
+---
+
+# PARTE 1: Análisis de la situación del COVID-19
+
+## 1. ¿Cuál es la situación actual de COVID-19 a nivel mundial, en México, en tu estado de origen y en tu municipio?
+
+El COVID-19 al día de hoy tiene una fatalidad muy baja a comparación de su primera aparición en
+2019. Durante los primeros años de la pandemia, variantes como Alpha, Beta, Gamma y Delta eran
+mucho más agresivas y peligrosas, causando una alta mortalidad, especialmente en personas
+mayores de 70 años. [5] En contraste, para el año 2026, el peligro para cada persona ha bajado
+mucho. Principalmente porque hemos ganado inmunidad al virus y porque las versiones actuales del
+virus (derivadas de Ómicron) son más leves pero más capaces de burlar nuestras defensas. [4]
+Actualmente, el foco está en linajes como BA.3.2 (detectado inicialmente a finales de 2024 y con
+presencia en más de 23 países en 2026) y descendientes de JN.1 (como LP.8.1). Estas subvariantes son
+de interés porque presentan entre 70 y 75 mutaciones en la proteína espiga, lo que les permite evadir
+mejor la inmunidad de vacunas previas, aunque sin aumentar la gravedad clínica [3].
+Segun el dashboard de WHO (World Health Organization) en los ultimos 28 días ha habido
+solamente 25,000 casos de COVID-19, lo cual es significativamente menor a los que había
+semanalmente en 2021, donde el promedio eran millones a la semana [0]. Mientras que en México en
+2026 solo han habido 180 casos de COVID-19 y en Hidalgo (mi estado de nacimiento) solamente 24
+casos. [1]
+
+## 2. ¿Cuál fue la primera variante del virus que se propagó a todo el mundo?
+
+El virus original fue el SARS-Cov-2, el cual tuvo origen en la ciudad de Wuhan, literalmente con el
+nombre Wuhan-Hu-1 [7]. Después apareció la primera mutación de importancia global denominada
+D614G. Esta variante fue el primer cambio significativo en la proteína espiga que permitió al virus
+pegarse mejor a las células humanas y, por lo tanto, propagarse mucho más rápido.
+Para finales de junio de 2020, la variante D614G ya se encontraba en casi todas las muestras
+analizadas a nivel mundial [6]. Fue este cambio el que realmente globalizó la pandemia antes de que
+surgieran otros linajes más agresivos como el del Reino Unido (B.1.1.7), que resultó ser entre un 50%
+y 70% más contagioso que el virus original de Wuhan [11].
+
+## 3. ¿Cuáles son las otras variantes del virus que existen en otras regiones del mundo?
+
+Se han identificado diversos linajes agresivos y contagiosos en distintas etapas:
+
+*   **Alfa (B.1.1.7):** Variante detectada en el Reino Unido que resultó ser entre un 50% y 70% más contagiosa que el virus original.
+*   **Beta, Gamma y Delta:** Variantes que fueron mucho más agresivas y peligrosas durante los primeros años de la pandemia [9].
+*   **Ómicron y subvariantes:** Incluyen linajes como BA.3.2, con presencia en más de 23 países en 2026, y LP.8.1, capaces de burlar defensas de vacunas previas [4].
+
+## 4. ¿Cómo buscarías información de la variante del virus en tu país? 
+
+La búsqueda de información técnica y estadística se realiza a través de:
+
+*   **Informes oficiales:** Consultando el Informe Semanal de Vigilancia Epidemiológica de la Secretaría de Salud [1].
+*   **Bases de datos genómicas:** Utilizando herramientas como el buscador de virus del NCBI para rastrear secuencias específicas [7].
+*   **Organismos Internacionales:** Contrastando datos con los dashboards de la OMS (World Health Organization) [0].
+
+## 5. Caso de estudio: Li Wenliang
+
+**Situación:** Si me encontrara en una situación similar a la del Dr. Li Wenliang, mi decisión sería:
+
+**Selección: a) Lo reporto al centro de investigación o la universidad.**
+
+**Justificación:** Como estudiante del Tecnológico de Monterrey, considero que el reporte a una institución académica o centro de investigación es la vía más ética y segura. Las universidades poseen protocolos de validación científica que otorgan seriedad a la alerta, además de contar con redes de colaboración que dificultan que la información sea censurada. Esto permite que la advertencia llegue a la comunidad científica internacional de forma estructurada, evitando el pánico social de la prensa o el riesgo ético de guardar la información ante una posible emergencia sanitaria.
+
+# PARTE 2: Código en R
+
+## 1. Carga de Librerías y Definición de Datos
+Primero, cargamos las librerías necesarias para el manejo de secuencias biológicas (`Biostrings`) y visualización de datos (`ggplot2`, `ggthemes`, `gridExtra`).
+```{r setup}
+library("Biostrings")
+library(ggplot2)
+library(ggthemes)
+library(ggrepel)
+library(dslabs)
+library(gridExtra)
+
+# Definición de las rutas de los archivos FASTA
+files <- c(
+  "data/NC_045512.2.fasta",
+  "data/MT163719.1.fasta",
+  "data/OZ184300.1.fasta",
+  "data/OR725981.1.fasta",
+  "data/OZ455360.1.fasta",
+  "data/PX916683.1.fasta",
+  "data/PZ239293.1.fasta",
+  "data/PZ297450.1.fasta",
+  "data/PZ239284.1.fasta",
+  "data/PZ111331.1.fasta"
+ )
+```
+
+## 2. Función de Procesamiento de Datos
+Esta función automatiza la lectura de cada archivo FASTA, extrae la frecuencia de nucleótidos y prepara la cadena inversa.
+```{r procesar datos}
+# function to compute base percentages
+get_base_df <- function(file_path) {
+  dna <- readDNAStringSet(file_path)
+  
+  per <- alphabetFrequency(dna, baseOnly = TRUE, as.prob = TRUE) * 100
+  inv <- reverse(dna)
+  
+  data.frame(
+    A = per[1, "A"],
+    C = per[1, "C"],
+    G = per[1, "G"],
+    T = per[1, "T"],
+    dataset = tools::file_path_sans_ext(basename(file_path)),
+    dna = as.character(dna),
+    inverse = as.character(inv)
+  )
+}
+
+# apply to all files
+df_list <- lapply(files, get_base_df)
+
+# combine into one dataframe
+df_all <- do.call(rbind, df_list)
+```
+
+## 3. Análisis de Longitud de las Secuencias
+Visualizamos la longitud total de nucleótidos de cada variante para identificar mutaciones por inserción o deleción.
+```{r analisis logitud}
+ds_theme_set()
+
+library(ggplot2)
+# Inciso 2
+ggplot(df_all, aes(x = dataset, y = (nchar(dna)), fill = dataset)) +
+  geom_col(position = "dodge") +
+  theme_minimal() +
+  labs(
+    x = "Variante del virus",
+    y = "Longitud de secuencia",
+    title = "Longitudes de secuencia de ADN"
+  ) +
+  coord_cartesian(ylim = c(29650, 29950)) +
+  theme_economist() +
+  theme(axis.text.x = element_text(angle = 90, vjust = 0.5))
+```
+
+## 4. Composición Detallada por Base Nitrogenada
+Analizamos el porcentaje individual de Adenina, Timina, Citosina y Guanina.
+```{r bases porcentajes}
+# Inciso 3
+a_graph <- ggplot(df_all, aes(x = dataset, y = A, fill = dataset)) +
+  geom_col(position = "dodge") +
+  theme_minimal() +
+  labs(
+    x = "Variante del virus",
+    y = "Porcentaje de Adenina (%)",
+    title = "Composición de nucleótidos: Porcentaje de adenina por variante"
+  ) +
+  coord_cartesian(ylim = c(29.5, 30)) +
+  theme_economist() + 
+  theme(axis.text.x = element_text(angle = 90, vjust = 0.5))
+
+t_graph <- ggplot(df_all, aes(x = dataset, y = T, fill = dataset)) +
+  geom_col(position = "dodge") +
+  theme_minimal() +
+  labs(
+    x = "Variante del virus",
+    y = "Porcentaje de Timina (%)",
+    title = "Composición de nucleótidos: Porcentaje de Timina por variante"
+  ) +
+  coord_cartesian(ylim = c(31.9, 32.3)) +
+  theme_economist() +
+  theme(axis.text.x = element_text(angle = 90, vjust = 0.5))
+
+c_graph <- ggplot(df_all, aes(x = dataset, y = C, fill = dataset)) +
+  geom_col(position = "dodge") +
+  theme_minimal() +
+  labs(
+    x = "Variante del virus",
+    y = "Porcentaje de Citosina (%)",
+    title = "Composición de nucleótidos: Porcentaje de Citosina por variante"
+  ) +
+  coord_cartesian(ylim = c(18, 18.4)) +
+  theme_economist() +
+  theme(axis.text.x = element_text(angle = 90, vjust = 0.5))
+
+g_graph <- ggplot(df_all, aes(x = dataset, y = G, fill = dataset)) +
+  geom_col(position = "dodge") +
+  theme_minimal() +
+  labs(
+    x = "Variante del virus",
+    y = "Porcentaje de Guanina (%)",
+    title = "Composición de nucleótidos: Porcentaje de Guanina por variante"
+  ) +
+  coord_cartesian(ylim = c(19.3, 19.7)) +
+  theme_economist() +
+  theme(axis.text.x = element_text(angle = 90, vjust = 0.5))
+
+grid.arrange(a_graph, t_graph, c_graph, g_graph, ncol = 2)
+```
+
+## 5. Análisis del Contenido GC
+
+El contenido GC es fundamental para entender la estabilidad térmica y genómica del virus.
+```{r GC}
+# Inciso 4
+ggplot(df_all, aes(x = dataset, y = (G + C), fill = dataset)) +
+  geom_col(position = "dodge") +
+  theme_minimal() +
+  labs(
+    x = "Variante del virus",
+    y = "Porcentaje %GC (%)",
+    title = "Composición de nucleótidos: Porcentaje %GC"
+  ) +
+  coord_cartesian(ylim = c(37, 38)) +
+  theme_economist() +
+  theme(axis.text.x = element_text(angle = 90, vjust = 0.5))
+```
+
+## 6. Comparación de Cadenas (Original vs Inversa)
+
+Mostramos un resumen visual de los extremos de la secuencia original frente a su inversa.
+```{r comparar cadenas}
+# Inciso 5
+n <- 30
+dna_head <- substr(df_all$dna, 1, n)
+dna_tail <- substr(df_all$dna, nchar(df_all$dna) - n + 1, nchar(df_all$dna))
+
+inv_head <- substr(df_all$inverse, 1, n)
+inv_tail <- substr(df_all$inverse, nchar(df_all$inverse) - n + 1, nchar(df_all$inverse))
+
+# combine with "..."
+dna_line <- paste0(dna_head, "...", dna_tail)
+inv_line <- paste0(inv_head, "...", inv_tail)
+
+# print each row as two lines
+for (i in seq_along(dna_line)) {
+  cat(df_all$dataset[i], "\n")
+  cat(" Original:", dna_line[i], "\n")
+  cat("Invertido:", inv_line[i], "\n\n")
+}
+```
+
+## 7. Interpretación de las gráficas
+El estudio del porcentaje de Guanina y Citosina (%GC) es fundamental para comprender la estabilidad de las variantes analizadas. Este valor indica la proporción de nucleótidos que forman enlaces más fuertes dentro de la estructura del virus.
+
+### 1. Comparación con la Referencia Original
+La secuencia de referencia **NC_045512.2** muestra un contenido GC de aproximadamente **37.95%**. Al observar la gráfica, es evidente que la mayoría de las variantes, como la **MT163719.1**, mantienen valores casi idénticos. Esto sugiere que el virus conserva una estructura química muy estable a pesar de sus mutaciones.
+
+### 2. Identificación de Variantes Divergentes
+A través de la visualización, se pueden distinguir casos específicos donde la composición ha cambiado:
+
+*   **Mayor estabilidad conservada:** Las variantes del grupo **PZ** y la **OR725981.1** presentan variaciones mínimas, manteniéndose en un rango de **37.7% a 37.8%**.
+*   **Reducción significativa:** La variante **PX916683.1** destaca por tener el porcentaje más bajo (**37.1%**). Esta disminución indica que ha acumulado una mayor cantidad de mutaciones hacia las bases Adenina y Timina (AT) en comparación con el resto del grupo.
+
+### 3. Importancia de estos Resultados
+El contenido GC no es solo un número; influye en cómo la secuencia de ADN se mantiene unida. Un porcentaje menor, como el visto en **PX916683.1**, implica una unión ligeramente menos rígida en la cadena, lo que puede ser resultado de la adaptación evolutiva del virus en diferentes entornos.
+
+### 4. Conclusión
+En conclusión, aunque existe una homogeneidad general en las variantes analizadas, la gráfica permite identificar claramente a **PX916683.1** como la muestra con mayor deriva química. Estos cambios, aunque pequeños en porcentaje, son indicadores clave para el rastreo de la evolución genómica y la diferenciación de linajes.
+
+# Referencias
+[0] COVID-19 cases | WHO COVID-19 dashboard. (s. f.). Datadot. https://data.who.int/dashboards/covid19/cases
+
+[1] Informe semanal de vigilancia epidemiológica. (2026). Secretaría de Salud, México. https://www.gob.mx/cms/uploads/attachment/file/1059847/Informesemanal_ERV_SE07_2026_23.02.2026.pdf
+
+[2] Frontiers in Public Health (2021). https://www.frontiersin.org/journals/public-health/articles/10.3389/fpubh.2021.775224/full
+
+[3] CDC tracks SARS-CoV-2 BA.3.2 global rise. (2026). News Medical. https://www.news-medical.net/news/20260325/CDC-tracks-SARS-CoV-2-BA32-global-rise-and-finds-early-signals-in-US-wastewater.aspx
+
+[4] Todo lo que sabemos sobre la variante Ómicron. UNICEF. https://www.unicef.org/ecuador/historias/todo-lo-que-sabemos-sobre-la-variante-%C3%B3micron
+
+[5] PMC NCBI Articles. https://pmc.ncbi.nlm.nih.gov/articles/PMC8342008/
+
+[6] Takane-Cabrera, I., et al. (2025). Epidemiological characterization of COVID-19 in children under 18 years old in Mexico. Frontiers in Pediatrics, 12. https://doi.org/10.3389/fped.2024.1440107
+
+[7] NCBI Virus SARS-CoV-2 Resources. https://www.ncbi.nlm.nih.gov/labs/virus/vssi/#/
+
+[8] Hossain, M., et al. (2021). The emergence of new strains of SARS-CoV-2. Expert Review of Vaccines.
+
+[9] García León, Miguel Leonardo, Bautista Carbajal, Patricia, Ángel Ambrocio, Antonio Humberto, Valadez González, Yazmín, Vásquez Martínez, Leonardo Martín, Morales Fernández, José Antonio, Cruz Salgado, Alejandra Xóchitl, Chávez Aguilar, José Enrique, Mosqueda Martínez, Edson Erivan, Gutiérrez Bautista, Deyanira, Vilchis, Hiram Joaquín, Ramírez Velázquez, Ikky Omar, Perón Medina, Luis Ángel, García Osorno, Zurisadai Raquel, Cortázar Maldonado, Luis Alberto, Vite Velázquez, Xcarelt, Díaz Ramírez, Jorge Baruch, & Wong Chew, Rosa María. (2021). Caracterización genómica y variantes del virus SARS-CoV-2. Acta médica Grupo Ángeles, 19(3), 445-456. Epub 04 de abril de 2022. Recuperado en 30 de abril de 2026, de http://www.scielo.org.mx/scielo.php?script=sci_arttext&pid=S1870-72032021000300445&lng=es&tlng=es. 
+
+
+[10] NCBI Virus Searcher. https://www.ncbi.nlm.nih.gov/labs/virus/vssi/#/ 
+
+
+[11] QUIMICA.ES Contenido GC. https://www.quimica.es/enciclopedia/Contenido_GC.html
